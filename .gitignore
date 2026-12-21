@@ -2,3 +2,13 @@
 __pycache__/
 data/raw/
 .env
+# Generated local data and development files
+.DS_Store
+.pytest_cache/
+*.egg-info/
+data/*.sqlite
+data/*.zip
+data/*.json
+data/bronze/
+data/silver/
+data/gold/
