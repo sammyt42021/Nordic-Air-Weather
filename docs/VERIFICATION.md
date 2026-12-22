@@ -1,25 +1,30 @@
-# Verification record — 16 November 2026
+# Verification record
 
-This records checks performed on the reference implementation, not the student's own experiment log.
+## Databricks results observed on 21 December 2026
 
-## Verified locally
+- In Databricks Free Edition, the full notebook created Bronze, Silver and Gold Delta tables under `workspace.nordic_thesis`. SQL counts were 140,352 Bronze source rows, 70,176 Silver city-hour rows and 2,924 Gold city-day rows.
+- A Gold coverage query showed 731 days and 17,544 matched hours for each of the four cities. The notebook's comparison with the local reference and daily-key uniqueness checks passed.
+- Gold was recalculated from the same input archive and compared both ways with the saved Gold table: both difference counts were zero.
+- The in-session Bronze, Silver and Gold DataFrames were each written twice using overwrite to separate `_rerun_test` tables. After the second write their row counts remained 140,352, 70,176 and 2,924. The Gold test table had 2,924 distinct city/date keys. This verifies repeated test-table writes using the same DataFrames, not a fully automated end-to-end rerun or behavior for changed input.
+- A complete Gold CSV was imported into a local SQLite snapshot, and dashboard screenshots showed `databricks-export` provenance and city/date filters. The dashboard reads this snapshot, not Databricks live.
 
-- Downloaded 192 monthly responses from both APIs for four cities, January 2024–December 2025. Raw envelopes retain parameters, retrieval times and response hashes.
-- Local transformation produced 140,352 source rows, 70,176 hourly city rows and 2,924 daily city rows: 731 days and 17,544 hours per city.
-- Full local PySpark 4.0.3 transformation matched every Gold field from the independent Python reference within numeric tolerance `1e-9`. It also produced the expected hourly count. Evidence: `data/spark-verification.json`.
-- The standard test suite passes 27 cases, with one optional Spark test skipped by default. The optional Spark test was run separately and passed; it includes invalid values, a missing source hour and a duplicate with a later retrieval time.
-- Tests cover known daily calculations, partial precipitation, leap-year batching, wrong units, malformed arrays, safe reruns, API filters/status codes and rejected CSV imports preserving the existing snapshot.
-- Chrome check: both charts and the table rendered; changing Stockholm to Helsinki changed the results. Changing the date range to January 1–15 changed coverage to 15 days and 360 hours. Screenshot: `dashboard-preview.png`.
-- The retrieved full dataset had no absent source hours, no rejected values and no duplicate source keys under the implemented checks. This does not establish scientific accuracy. Artificial test fixtures exercise defects that were not present in this snapshot.
+## Full test-notebook rerun on 22 December 2026
 
-The test environment emits a Starlette warning about future replacement of its `httpx` test-client integration. It does not cause a failed test; dependency versions are locked.
+- The separate `02_databricks_rerun_test` notebook ran twice from the same uploaded input archive. Both runs reported 140,352 Bronze, 70,176 Silver and 2,924 Gold rows. Each run checked Gold city/date uniqueness and equality of the newly saved Gold test table with the current calculation.
+- The notebook replaces only the three `_rerun_test` tables. This is a repeatable full calculation and test-table write for the same archive; it is not a tested refresh of the `_full` tables, a new fetch of the APIs or a test of changed input. The table writes are separate operations.
 
-## Still to verify in Databricks
+## Earlier reference-implementation checks
 
-1. The selected catalog permits creation of the dedicated schema and Volume.
-2. Upload/import and notebook execution succeed on the actual serverless runtime.
-3. All three Delta tables are written and SQL counts agree.
-4. Rerunning the notebook preserves counts and values.
-5. The complete Gold export imports locally and dashboard provenance becomes `databricks-export`.
+- A separate reference implementation fetched 192 monthly source responses and produced the same full-scope row counts. A local PySpark comparison against its Python reference passed within a numeric tolerance of `1e-9`; its optional Spark fixture test was also run separately and passed. These were reference checks, not the student's own experiment log.
+- Test fixtures cover invalid values, missing hours, duplicates, malformed inputs, API behavior and CSV import validation. These fixtures do not imply those defects occurred in the imported full snapshot.
 
-No successful Databricks Delta write, Azure integration, scheduled cloud job, production deployment or completed thesis report is claimed. The browser console's automation restriction was respected. Manual instructions are in `DATABRICKS.md`.
+## Local checks
+
+- On 21 December 2026 the project test suite reported 27 passed, one skipped and one warning. The skipped optional Spark test is not counted as passed in that run. The warning concerns the Starlette test client.
+- On 22 December 2026, a separate local clone of the committed project was checked using the existing project Python environment: the Gold CSV imported with 2,924 daily records, `/daily` and `/quality` returned HTTP 200 for a Stockholm January selection, and the tests again reported 27 passed and one skipped. This did not test a fresh dependency installation or a clean machine.
+
+## Limitations and remaining work
+
+- The `_full` table creation cell uses error mode and stops when the tables already exist. The three writes are separate operations and a partial failure may leave inconsistent versions. A safe end-to-end refresh with changed input remains to be designed and verified.
+- The source values are modelled grid data; the checks do not prove their scientific accuracy or establish causation. No Azure integration, scheduled cloud job or public deployment has been demonstrated.
+- Complete the report with actual screenshots, project decisions and personal reflection. Follow course rules for attribution of assistance.
